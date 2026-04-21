@@ -3,11 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login</title>
-    <link rel="stylesheet" href="/src/styles/styles.css">
-    <link rel="stylesheet" href="/src/styles/login.css">
+    <title>Commander Online - Login</title>
+    <link rel="stylesheet" href="styles/styles.css">
+    <link rel="stylesheet" href="styles/login.css">
+    <style>
+        /* Toast Notification Styles */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            margin-left: -125px;
+            background-color: #00ff99;
+            color: #001a00;
+            text-align: center;
+            border-radius: 5px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            font-weight: bold;
+            box-shadow: 0 0 15px rgba(0, 255, 153, 0.5);
+        }
+
+        #toast.show {
+            visibility: visible;
+            -webkit-animation: fadein 0.5s, fadeout 0.5s 2.5s;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+
+        @-webkit-keyframes fadein {
+            from {bottom: 0; opacity: 0;} 
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @keyframes fadein {
+            from {bottom: 0; opacity: 0;}
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @-webkit-keyframes fadeout {
+            from {bottom: 30px; opacity: 1;} 
+            to {bottom: 0; opacity: 0;}
+        }
+
+        @keyframes fadeout {
+            from {bottom: 30px; opacity: 1;}
+            to {bottom: 0; opacity: 0;}
+        }
+    </style>
 </head>
 <body>
+
+    <div id="toast">User Created Successfully!</div>
 
     <div class="container">
         <div class="form-box">
@@ -16,12 +63,12 @@
             <!-- Login Form -->
             <form id="login-form">
                 <div class="input-group">
-                    <input type="text" required>
-                    <label>Email</label>
+                    <input type="text" id="login-email" required>
+                    <label>Email or Username</label>
                 </div>
 
                 <div class="input-group">
-                    <input type="password" required>
+                    <input type="password" id="login-password" required>
                     <label>Password</label>
                 </div>
 
@@ -36,17 +83,17 @@
             <!-- Register Form -->
             <form id="register-form" class="hidden">
                 <div class="input-group">
-                    <input type="text" required>
+                    <input type="text" id="reg-username" required>
                     <label>Username</label>
                 </div>
 
                 <div class="input-group">
-                    <input type="email" required>
+                    <input type="email" id="reg-email" required>
                     <label>Email</label>
                 </div>
 
                 <div class="input-group">
-                    <input type="password" required>
+                    <input type="password" id="reg-password" required>
                     <label>Password</label>
                 </div>
 
@@ -58,7 +105,7 @@
                 </p>
             </form>
 
-            <div id="status-message"></div>
+            <div id="status-message" style="margin-top: 15px; font-weight: bold;"></div>
         </div>
     </div>
 
@@ -67,16 +114,25 @@
             const login = document.getElementById("login-form");
             const register = document.getElementById("register-form");
             const title = document.getElementById("form-title");
+            const status = document.getElementById("status-message");
 
             login.classList.toggle("hidden");
             register.classList.toggle("hidden");
+            status.textContent = "";
 
             title.textContent = login.classList.contains("hidden") ? "Register" : "Login";
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.className = "show";
+            setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
         }
     </script>
 
     <script type="module">
-        import { auth, db } from "/src/firebase.ts";
+        import { auth, db } from "./firebase.js";
         import {
             createUserWithEmailAndPassword,
             signInWithEmailAndPassword
@@ -95,11 +151,16 @@
         document.getElementById("login-form").addEventListener("submit", async function (e) {
             e.preventDefault();
 
-            const loginInput = this.querySelector("input[type='text']").value;
-            const password = this.querySelector("input[type='password']").value;
+            const loginInput = document.getElementById("login-email").value;
+            const password = document.getElementById("login-password").value;
+            const status = document.getElementById("status-message");
+
+            status.textContent = "Authenticating...";
+            status.style.color = "#00ff99";
 
             let email = loginInput;
 
+            // Handle Username Login
             if (!loginInput.includes("@")) {
                 try {
                     const usersRef = collection(db, "users");
@@ -107,13 +168,13 @@
                     const querySnapshot = await getDocs(q);
 
                     if (querySnapshot.empty) {
-                        showMessage("USER NOT FOUND", false);
+                        showMessage("User not found", false);
                         return;
                     }
 
                     email = querySnapshot.docs[0].data().email;
                 } catch (err) {
-                    showMessage("SEARCH ERROR", false);
+                    showMessage("Error finding user", false);
                     return;
                 }
             }
@@ -123,7 +184,8 @@
                     window.location.href = "dashboard.html";
                 })
                 .catch((err) => {
-                    showMessage("ACCESS DENIED", false);
+                    console.error(err);
+                    showMessage("Access Denied: Invalid credentials", false);
                 });
         });
 
@@ -131,24 +193,49 @@
         document.getElementById("register-form").addEventListener("submit", async function (e) {
             e.preventDefault();
 
-            const inputs = this.querySelectorAll("input");
-            const username = inputs[0].value;
-            const email = inputs[1].value;
-            const password = inputs[2].value;
+            const username = document.getElementById("reg-username").value;
+            const email = document.getElementById("reg-email").value;
+            const password = document.getElementById("reg-password").value;
+            const status = document.getElementById("status-message");
+
+            status.textContent = "Creating account...";
+            status.style.color = "#00ff99";
 
             try {
+                // Check if username is taken
+                const usersRef = collection(db, "users");
+                const q = query(usersRef, where("username", "==", username));
+                const querySnapshot = await getDocs(q);
+                
+                if (!querySnapshot.empty) {
+                    showMessage("Username already taken", false);
+                    return;
+                }
+
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 const user = userCredential.user;
 
                 await setDoc(doc(db, "users", user.uid), {
                     username: username,
-                    email: email
+                    email: email,
+                    createdAt: new Date().toISOString()
                 });
 
-                showMessage("USER CREATED", true);
+                // Success!
+                showToast("USER CREATED");
+                
+                // Switch to login and autofill
+                toggleForm();
+                document.getElementById("login-email").value = email;
+                document.getElementById("login-password").value = password;
+                
+                // Trigger label animation for autofill
+                document.getElementById("login-email").dispatchEvent(new Event('input'));
+                document.getElementById("login-password").dispatchEvent(new Event('input'));
 
             } catch (err) {
-                showMessage(err.message, false);
+                console.error(err);
+                showMessage(err.message.replace("Firebase: ", ""), false);
             }
         });
 
