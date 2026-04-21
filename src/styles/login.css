@@ -1,44 +1,76 @@
-.login-page {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 80vh;
+/* Center the login page properly */
+body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
 }
 
-#login-form {
-  background-color: var(--color-surface);
-  padding: 2rem;
-  border-radius: 12px;
-  border: 1px solid var(--color-border);
-  width: 100%;
-  max-width: 400px;
+/* Container */
+.container {
+    position: relative;
+    z-index: 1;
 }
 
-.form-group {
-  margin-bottom: 1.5rem;
-  text-align: left;
+/* Form container */
+.form-box {
+    background: rgba(0, 20, 0, 0.85);
+    padding: 40px;
+    border: 1px solid #00ff99;
+    border-radius: 10px;
+    box-shadow: 0 0 20px #00ff99;
+    width: 320px;
+    text-align: center;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 0.5rem;
-  font-weight: 500;
+/* Inputs */
+.input-group {
+    position: relative;
+    margin: 20px 0;
 }
 
-.form-group input {
-  width: 100%;
-  padding: 0.8rem;
-  border-radius: 8px;
-  border: 1px solid var(--color-border);
-  background-color: var(--color-bg);
-  color: var(--color-text);
+.input-group input {
+    width: 100%;
+    padding: 10px;
+    background: transparent;
+    border: 1px solid #00ff99;
+    color: #00ff99;
+    outline: none;
 }
 
-#login-form button {
-  width: 100%;
-  background-color: var(--color-primary);
-  color: white;
-  padding: 0.8rem;
-  margin-top: 1rem;
+/* FIXED LABELS */
+.input-group label {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    transform: translateY(-50%);
+    color: #00ff99;
+    pointer-events: none;
+    transition: 0.3s;
+}
+
+/* Floating labels */
+.input-group input:focus + label,
+.input-group input:valid + label {
+    top: -10px;
+    font-size: 12px;
+    background: #001a00;
+    padding: 0 5px;
+}
+
+/* Toggle text */
+.toggle-text {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.toggle-text span {
+    color: #00ffcc;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+/* Hidden form */
+.hidden {
+    display: none;
 }
