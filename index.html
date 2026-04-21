@@ -1,14 +1,163 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Commander Online</title>
-    <script type="text/javascript">
-      // Redirect to src/index.html which is our real entry point
-      window.location.href = '/CommanderOnline/src/index.html';
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login</title>
+    <link rel="stylesheet" href="/src/styles/styles.css">
+    <link rel="stylesheet" href="/src/styles/login.css">
+</head>
+<body>
+
+    <div class="container">
+        <div class="form-box">
+            <h2 id="form-title">Login</h2>
+
+            <!-- Login Form -->
+            <form id="login-form">
+                <div class="input-group">
+                    <input type="text" required>
+                    <label>Email</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" required>
+                    <label>Password</label>
+                </div>
+
+                <button type="submit">Login</button>
+
+                <p class="toggle-text">
+                    Don't have an account?
+                    <span onclick="toggleForm()">Register</span>
+                </p>
+            </form>
+
+            <!-- Register Form -->
+            <form id="register-form" class="hidden">
+                <div class="input-group">
+                    <input type="text" required>
+                    <label>Username</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="email" required>
+                    <label>Email</label>
+                </div>
+
+                <div class="input-group">
+                    <input type="password" required>
+                    <label>Password</label>
+                </div>
+
+                <button type="submit">Register</button>
+
+                <p class="toggle-text">
+                    Already have an account?
+                    <span onclick="toggleForm()">Login</span>
+                </p>
+            </form>
+
+            <div id="status-message"></div>
+        </div>
+    </div>
+
+    <script>
+        function toggleForm() {
+            const login = document.getElementById("login-form");
+            const register = document.getElementById("register-form");
+            const title = document.getElementById("form-title");
+
+            login.classList.toggle("hidden");
+            register.classList.toggle("hidden");
+
+            title.textContent = login.classList.contains("hidden") ? "Register" : "Login";
+        }
     </script>
-  </head>
-  <body>
-  </body>
+
+    <script type="module">
+        import { auth, db } from "/src/firebase.ts";
+        import {
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+        import {
+            doc,
+            setDoc,
+            collection,
+            query,
+            where,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+        // LOGIN
+        document.getElementById("login-form").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const loginInput = this.querySelector("input[type='text']").value;
+            const password = this.querySelector("input[type='password']").value;
+
+            let email = loginInput;
+
+            if (!loginInput.includes("@")) {
+                try {
+                    const usersRef = collection(db, "users");
+                    const q = query(usersRef, where("username", "==", loginInput));
+                    const querySnapshot = await getDocs(q);
+
+                    if (querySnapshot.empty) {
+                        showMessage("USER NOT FOUND", false);
+                        return;
+                    }
+
+                    email = querySnapshot.docs[0].data().email;
+                } catch (err) {
+                    showMessage("SEARCH ERROR", false);
+                    return;
+                }
+            }
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    window.location.href = "dashboard.html";
+                })
+                .catch((err) => {
+                    showMessage("ACCESS DENIED", false);
+                });
+        });
+
+        // REGISTER
+        document.getElementById("register-form").addEventListener("submit", async function (e) {
+            e.preventDefault();
+
+            const inputs = this.querySelectorAll("input");
+            const username = inputs[0].value;
+            const email = inputs[1].value;
+            const password = inputs[2].value;
+
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                await setDoc(doc(db, "users", user.uid), {
+                    username: username,
+                    email: email
+                });
+
+                showMessage("USER CREATED", true);
+
+            } catch (err) {
+                showMessage(err.message, false);
+            }
+        });
+
+        function showMessage(msg, success) {
+            const el = document.getElementById("status-message");
+            el.textContent = msg;
+            el.style.color = success ? "#00ff99" : "#ff0033";
+        }
+    </script>
+
+</body>
 </html>
