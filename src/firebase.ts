@@ -3,12 +3,13 @@ import { getFirestore } from "firebase/firestore";
 
 // TODO: Replace with your actual Firebase config from the Firebase Console
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.firebasestorage.app",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+    apiKey: "AIzaSyDUCa8Zrv-5el-IWETPH_xaZA79UaN3iFE",
+    authDomain: "commanderonlineproject.firebaseapp.com",
+    projectId: "commanderonlineproject",
+    storageBucket: "commanderonlineproject.firebasestorage.app",
+    messagingSenderId: "619217414752",
+    appId: "1:619217414752:web:732bbb9407d0c1a859b105",
+    measurementId: "G-V9738MWDWE"
 };
 
 const app = initializeApp(firebaseConfig);
